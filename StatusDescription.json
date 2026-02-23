@@ -1,0 +1,94 @@
+{
+  "project_name": "Project Noesis",
+  "description": "Autonomous Cognitive Infrastructure for Embodied Agents. Hybrid cognitive framework simulating autonomous decision-making using structured perception, world modeling, and reasoning powered by LLMs.",
+  "goal": "Create a hardware-agnostic 'robot brain' capable of sensing, reasoning, maintaining memory and internal drives, and outputting abstract actions.",
+  "key_features": {
+    "structured_world_state": {
+      "description": "Maintains perception, objects, people, goals, internal drives, and action history.",
+      "extendable": ["spatial maps", "belief states", "battery", "energy levels"]
+    },
+    "hybrid_cognitive_loop": {
+      "description": "LLM strategist with deterministic executive.",
+      "internal_drives": ["curiosity", "focus", "mood"]
+    },
+    "modular_perception_pipeline": {
+      "camera_input": "Webcam feed processed into structured semantic data.",
+      "vision_features": ["YOLOv8 object detection", "Haar face detection", "motion detection", "environment brightness detection"],
+      "audio_input": "Optional microphone for speech and audio perception."
+    },
+    "action_abstraction": "Currently prints decisions as placeholders, designed to connect to actuators.",
+    "memory_subsystem": ["episodic memory", "semantic memory with entity IDs and familiarity tracking"],
+    "simulation_ready": "Runs entirely on PC, modular design allows sensor/actuator swap-in."
+  },
+  "architecture": {
+    "layers": [
+      "Sensors (Camera, Microphone)",
+      "Perception Layer (Camera Processor, Audio Processor)",
+      "World Model (State, Goals, Memory)",
+      "Cognition (LLM Strategist, Goal Planner)",
+      "Executive (Validator, Safety, Action Controller)",
+      "Action Interface (Placeholder → Robot)"
+    ]
+  },
+  "perception_pipeline": {
+    "input": "Webcam Frame",
+    "steps": [
+      "Preprocessing: grayscale conversion, resizing for YOLO",
+      "Face Detection: Haar cascade bounding boxes",
+      "YOLO Object Detection: objects, labels, bboxes, confidence",
+      "Entity Tracking: assigns unique IDs to faces and objects across frames",
+      "Perception Output: people:label:id, objects:label:id, motion info, environment description",
+      "World Model Update: update semantic and episodic memory, feed into cognition"
+    ]
+  },
+  "current_status": {
+    "camera_input": "Webcam feed captured and displayed in real-time",
+    "structured_perception": ["motion detection", "environment brightness (dark/lit)", "face detection with unique IDs", "YOLO object detection with bounding boxes and IDs"],
+    "world_state": "Updated with perception and drives",
+    "cognition": "LLM outputs decisions based on world state and memory",
+    "executive": "Placeholder ensures safety and validates actions",
+    "action_interface": "Decisions printed to console",
+    "memory": {
+      "episodic": "Stores events",
+      "semantic": "Tracks objects and people with unique IDs and seen counts"
+    },
+    "loop_architecture": {
+      "perception": "Runs continuously",
+      "cognition": "Runs at configurable intervals"
+    }
+  },
+  "technology_stack": {
+    "language": "Python 3.11+",
+    "libraries": ["OpenCV", "ultralytics (YOLOv8)", "dataclasses", "typing", "LLM API or local LLM"],
+    "future_upgrades": ["Pose estimation", "Semantic scene understanding", "Speech recognition", "Memory storage", "Actuator interface (ROS2, Arduino, GPIO)"]
+  },
+  "folder_structure": {
+    "main": "main.py",
+    "config": "Configuration files and prompts",
+    "noesis": {
+      "perception": ["camera.py", "processor.py", "yolo_detector.py", "tracker.py"],
+      "world": ["schema.py", "updater.py"],
+      "memory": ["episodic.py", "semantic.py", "retrieval.py"],
+      "cognition": ["llm_brain.py", "planner.py", "goal_manager.py", "self_reflection.py"],
+      "executive": ["validator.py", "policy.py"],
+      "interface": ["action_interface.py", "placeholders.py"],
+      "utils": ["logger.py", "timers.py"]
+    },
+    "tests": []
+  },
+  "planned_next_steps": [
+    "Upgrade perception: YOLO + face detection merged for unified IDs, pose estimation, semantic scene understanding",
+    "Integrate LLM for structured JSON reasoning output",
+    "Memory system: long-term persistence, forgetting, familiarity weighting",
+    "Reactive behaviors: motion, environment, people reactions",
+    "Visualization: overlay internal drives, goals, memory on camera feed",
+    "Hardware integration: motor controllers, audio output for speech"
+  ],
+  "design_philosophy": {
+    "separation_of_concerns": "Sensors, cognition, executive, and actuators are fully modular",
+    "hybrid_intelligence": "LLM is strategist, not direct controller",
+    "simulation_first": "System works entirely on PC before hardware",
+    "extensibility": "Easy to add new sensors, memory types, or actuators",
+    "autonomy_by_design": "Internal drives, world model, and reasoning loop enable self-driven behavior"
+  }
+}

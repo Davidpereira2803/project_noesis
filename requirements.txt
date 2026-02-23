@@ -1,0 +1,12 @@
+# Core
+numpy>=1.25
+opencv-python>=4.8
+
+# LLM (if you want to integrate OpenAI API later)
+openai>=0.27
+
+# YOLOv8 for object detection
+ultralytics>=8.0
+
+# Optional utilities
+dataclasses; python_version < "3.10"
