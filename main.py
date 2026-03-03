@@ -1,6 +1,8 @@
-import time
 from datetime import datetime
+import time
 import cv2
+import threading
+from queue import Queue
 
 from noesis.world.schema import WorldState, Perception, InternalState
 from noesis.world.updater import update_world_state
@@ -13,9 +15,7 @@ from noesis.memory.semantic import SemanticMemory
 
 
 def initialize_world():
-    """
-    Initialize world state with empty perception, goals, internal state, and memory.
-    """
+    """Initialize world state."""
     return WorldState(
         timestamp=datetime.utcnow().isoformat(),
         perception=Perception(),
@@ -26,107 +26,171 @@ def initialize_world():
     )
 
 
+def cognition_worker(world_state, decision_queue, thinking_event):
+    """
+    Separate thread for LLM brain.
+    Runs independently from video loop.
+    """
+    last_think_time = 0
+    think_interval = 3  # Think every 3 seconds
+    
+    while True:
+        current_time = time.time()
+        
+        # Only think if enough time has passed
+        if current_time - last_think_time > think_interval:
+            try:
+                decision = think(world_state)
+                execute_action(decision)
+                
+                # Put decision in queue for main thread
+                decision_queue.put(decision)
+                last_think_time = current_time
+                
+                # Signal that we're done thinking
+                thinking_event.set()
+            except Exception as e:
+                print(f"Cognition error: {e}")
+        
+        # Don't busy-wait, sleep a bit
+        time.sleep(0.5)
+
+
 def main_loop():
+    """
+    Main loop for video perception.
+    Runs independently from cognition.
+    """
     world_state = initialize_world()
     camera = Camera(show_window=True)
-
-    last_think_time = 0
-    think_interval = 2  # seconds
-    decision = None  # store last cognition output
+    
+    # Thread-safe communication
+    decision_queue = Queue()
+    thinking_event = threading.Event()
+    
+    # Start cognition thread
+    cognition_thread = threading.Thread(
+        target=cognition_worker,
+        args=(world_state, decision_queue, thinking_event),
+        daemon=True  # Die when main thread exits
+    )
+    cognition_thread.start()
+    
+    decision = None
+    frame_count = 0
+    fps_time = time.time()
+    fps = 0
 
     try:
         while True:
-            # 1️⃣ Capture frame
+            # 1️ PERCEPTION - Fast, every frame ⚡
             ret, frame = camera.cap.read()
             if not ret:
-                continue
+                print("Failed to capture frame")
+                break
 
-            # 2️⃣ Perception (fast)
+            frame_count += 1
+            
+            # Calculate FPS
+            elapsed = time.time() - fps_time
+            if elapsed > 1.0:
+                fps = frame_count / elapsed
+                frame_count = 0
+                fps_time = time.time()
+
+            # Analyze frame
             perception, tracked_people, tracked_objects = analyze_frame(frame)
             world_state = update_world_state(world_state, perception)
 
-            # 3️⃣ Cognition (every think_interval seconds)
-            current_time = time.time()
-            if current_time - last_think_time > think_interval:
-                decision = think(world_state)
-                execute_action(decision)
-                world_state.recent_actions.append(decision)
-                last_think_time = current_time
-
-            # 4️⃣ Memory recording **after cognition**
-            # Episodic memory
+            # 2️ MEMORY - Record what we see
             world_state.episodic_memory.remember_event(perception, decision)
 
-            # Semantic memory: increment seen counts
+            # Update seen counts for objects
             for obj in perception.objects:
-                prev_count = world_state.semantic_memory.get_facts("object", obj).get("seen_count", 0)
-                world_state.semantic_memory.remember_fact("object", obj, {"seen_count": prev_count + 1})
+                key = f"object:{obj}"
+                if key not in world_state.semantic_memory.facts:
+                    world_state.semantic_memory.facts[key] = {}
+                current_count = world_state.semantic_memory.facts[key].get("seen_count", 0)
+                world_state.semantic_memory.facts[key]["seen_count"] = current_count + 1
 
+            # Update seen counts for people
             for person in perception.people:
-                prev_count = world_state.semantic_memory.get_facts("person", person).get("seen_count", 0)
-                world_state.semantic_memory.remember_fact("person", person, {"seen_count": prev_count + 1})
+                key = f"person:{person}"
+                if key not in world_state.semantic_memory.facts:
+                    world_state.semantic_memory.facts[key] = {}
+                current_count = world_state.semantic_memory.facts[key].get("seen_count", 0)
+                world_state.semantic_memory.facts[key]["seen_count"] = current_count + 1
 
-            # 5️⃣ Overlay info
-            # Prepare info for overlay
+            # 3️ CHECK FOR NEW DECISIONS (from brain thread)
+            try:
+                # Non-blocking check for new decision
+                decision = decision_queue.get_nowait()
+            except:
+                # No new decision yet, keep using old one
+                pass
+
+            # 4️ RENDER - Build overlay with current state
             objects_info = []
             for obj_id in perception.objects:
-                count = world_state.semantic_memory.get_facts("object", obj_id).get("seen_count", 0)
-                label, eid = obj_id.split(":")
-                objects_info.append(f"{label}:{eid}({count})")
+                key = f"object:{obj_id}"
+                count = world_state.semantic_memory.facts.get(key, {}).get("seen_count", 0)
+                objects_info.append(f"{obj_id} ({count}x)")
 
             people_info = []
             for person_id in perception.people:
-                count = world_state.semantic_memory.get_facts("person", person_id).get("seen_count", 0)
-                label, eid = person_id.split(":")
-                people_info.append(f"{label}:{eid}({count})")
+                key = f"person:{person_id}"
+                count = world_state.semantic_memory.facts.get(key, {}).get("seen_count", 0)
+                people_info.append(f"{person_id} ({count}x)")
 
             overlay_lines = [
+                f"FPS: {fps:.1f} ⚡",  # Show FPS
                 f"Environment: {perception.environment_description}",
-                f"Motion Detected: {'Yes' if getattr(perception, 'motion_detected', False) else 'No'}",
-                f"People Detected: {', '.join(people_info) if people_info else 'None'}",
+                f"Motion: {'Yes' if getattr(perception, 'motion_detected', False) else 'No'}",
+                f"People: {', '.join(people_info) if people_info else 'None'}",
                 f"Objects: {', '.join(objects_info) if objects_info else 'None'}"
             ]
 
             if decision:
-                overlay_lines.append(f"Action: {decision['action']}")
-                overlay_lines.append(f"Reason: {decision['reason']}")
+                status = "Thinking..." if thinking_event.is_set() else "✅"
+                overlay_lines.append(f"{status} Action: {decision.get('action', 'None')}")
+                overlay_lines.append(f"   Reason: {decision.get('reason', 'N/A')}")
 
             # Draw overlay text
             for idx, text in enumerate(overlay_lines):
-                cv2.putText(
-                    frame,
-                    text,
-                    (10, 30 + idx * 30),
-                    cv2.FONT_HERSHEY_SIMPLEX,
-                    0.8,
-                    (0, 255, 0),
-                    2
-                )
+                y_position = 30 + (idx * 30)
+                cv2.putText(frame, text, (10, y_position), cv2.FONT_HERSHEY_SIMPLEX, 0.6, (0, 255, 0), 2)
 
-            # 6️⃣ Draw bounding boxes for tracked entities
+            # 5️ DRAW BOUNDING BOXES
             for tracked in tracked_people:
-                x, y, w, h = tracked["bbox"]
-                label = tracked["label"]
-                eid = tracked["id"]
-                cv2.rectangle(frame, (x, y), (x + w, y + h), (0, 255, 255), 2)
-                cv2.putText(frame, f"{label}:{eid}", (x, y - 5), cv2.FONT_HERSHEY_SIMPLEX, 0.6, (0, 255, 255), 2)
+                x, y, w, h = tracked['bbox']
+                cv2.rectangle(frame, (x, y), (x+w, y+h), (255, 0, 0), 2)
+                cv2.putText(frame, tracked['id'], (x, y-10), cv2.FONT_HERSHEY_SIMPLEX, 0.5, (255, 0, 0), 2)
 
             for tracked in tracked_objects:
-                x, y, w, h = tracked["bbox"]
-                label = tracked["label"]
-                eid = tracked["id"]
-                if (w, h) != (0, 0):  # only draw if bbox known
-                    cv2.rectangle(frame, (x, y), (x + w, y + h), (255, 0, 0), 2)
-                    cv2.putText(frame, f"{label}:{eid}", (x, y - 5), cv2.FONT_HERSHEY_SIMPLEX, 0.6, (255, 0, 0), 2)
+                x, y, w, h = tracked['bbox']
+                cv2.rectangle(frame, (x, y), (x+w, y+h), (0, 255, 255), 2)
+                label = f"{tracked['id']} ({tracked['label']})"
+                cv2.putText(frame, label, (x, y-10), cv2.FONT_HERSHEY_SIMPLEX, 0.5, (0, 255, 255), 2)
 
-            # 7️⃣ Show frame
+            # 6️ DISPLAY FRAME (smooth and fluent)
             cv2.imshow("Project Noesis - Vision", frame)
+            
+            # Press 'q' to quit
             if cv2.waitKey(1) & 0xFF == ord('q'):
+                print("\nShutting down...")
                 break
 
     finally:
         camera.release()
+        cv2.destroyAllWindows()
 
 
 if __name__ == "__main__":
+    print("=" * 60)
+    print("Project Noesis - Autonomous Agent")
+    print("=" * 60)
+    print("Starting main loop...")
+    print("Press 'q' in the video window to quit\n")
+    print("Video feed: Independent thread (smooth 24-30 FPS)")
+    print("Brain: Independent thread (decisions every 3s)\n")
     main_loop()

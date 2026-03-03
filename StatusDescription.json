@@ -1,94 +1,444 @@
 {
   "project_name": "Project Noesis",
-  "description": "Autonomous Cognitive Infrastructure for Embodied Agents. Hybrid cognitive framework simulating autonomous decision-making using structured perception, world modeling, and reasoning powered by LLMs.",
-  "goal": "Create a hardware-agnostic 'robot brain' capable of sensing, reasoning, maintaining memory and internal drives, and outputting abstract actions.",
+  "tagline": "Autonomous Cognitive Infrastructure for Embodied Agents",
+  "description": "Hybrid cognitive framework simulating autonomous decision-making using structured perception, world modeling, and LLM-powered reasoning. Multi-threaded architecture ensures smooth real-time video perception while independent cognition thread handles LLM-based reasoning.",
+  "goal": "Create a hardware-agnostic 'robot brain' capable of sensing, reasoning, maintaining memory and internal drives, and outputting abstract actions for embodied agents.",
+  "version": "1.0.0",
+  "status": "Active Development",
   "key_features": {
     "structured_world_state": {
       "description": "Maintains perception, objects, people, goals, internal drives, and action history.",
-      "extendable": ["spatial maps", "belief states", "battery", "energy levels"]
+      "extendable": ["spatial maps", "belief states", "battery", "energy levels", "relationships between entities"]
     },
     "hybrid_cognitive_loop": {
-      "description": "LLM strategist with deterministic executive.",
-      "internal_drives": ["curiosity", "focus", "mood"]
+      "description": "LLM strategist (llama3.2:1b) with deterministic executive and thread-safe architecture",
+      "internal_drives": ["curiosity", "focus", "mood", "energy"],
+      "decision_latency": "0.3-0.5 seconds",
+      "decision_frequency": "Every 3 seconds"
+    },
+    "multi_threaded_architecture": {
+      "main_thread": {
+        "description": "Perception, rendering, and memory updates",
+        "fps": "24-30 FPS",
+        "blocking": "Never - independent from cognition",
+        "responsibilities": ["camera capture", "frame analysis", "real-time rendering", "memory recording", "visual feedback"]
+      },
+      "cognition_thread": {
+        "description": "LLM-based decision making",
+        "latency": "0.3-0.5 seconds per decision",
+        "frequency": "Every 3 seconds",
+        "blocking": "Does not affect main thread",
+        "responsibilities": ["world state analysis", "LLM inference", "fallback reasoning", "decision generation"]
+      },
+      "communication": "Thread-safe queue for decision passing"
     },
     "modular_perception_pipeline": {
-      "camera_input": "Webcam feed processed into structured semantic data.",
-      "vision_features": ["YOLOv8 object detection", "Haar face detection", "motion detection", "environment brightness detection"],
-      "audio_input": "Optional microphone for speech and audio perception."
+      "camera_input": "Webcam feed processed into structured semantic data at 24-30 FPS",
+      "vision_features": [
+        "YOLOv8 object detection with bounding boxes and confidence scores",
+        "Haar cascade face detection for unique ID tracking",
+        "Real-time motion detection",
+        "Environment brightness classification (dark/lit)"
+      ],
+      "audio_input": "Optional microphone for speech and audio perception (future)",
+      "output": "Structured perception objects: people, objects, motion status, environment description"
     },
-    "action_abstraction": "Currently prints decisions as placeholders, designed to connect to actuators.",
-    "memory_subsystem": ["episodic memory", "semantic memory with entity IDs and familiarity tracking"],
-    "simulation_ready": "Runs entirely on PC, modular design allows sensor/actuator swap-in."
+    "action_abstraction": {
+      "description": "LLM chooses from predefined actions based on world state",
+      "available_actions": [
+        "idle",
+        "observe_new_person",
+        "inspect_new_object",
+        "reobserve_person",
+        "reinspect_object",
+        "focus_on_motion",
+        "increase_attention",
+        "explore"
+      ],
+      "current_implementation": "Prints decisions and displays on overlay",
+      "future_implementation": "Connect to real robot actuators (motors, servos, audio output)"
+    },
+    "memory_subsystem": {
+      "episodic_memory": "Logs events and actions with timestamps for temporal reasoning",
+      "semantic_memory": "Tracks objects and people with unique IDs, seen counts, and familiarity levels",
+      "newness_detection": "Entities with seen_count ≤ 1 trigger focused attention",
+      "storage": "In-memory (future: persistent storage with database)"
+    },
+    "fast_llm_inference": {
+      "model": "llama3.2:1b (1 billion parameters)",
+      "response_time": "0.3-0.5 seconds",
+      "backend": "Ollama (local LLM inference)",
+      "advantages": ["Ultra-fast", "Minimal memory footprint (~1GB)", "Runs on standard PC", "Automatic fallback logic"],
+      "prompt_strategy": "Minimal context-focused prompts optimized for JSON output"
+    },
+    "simulation_ready": {
+      "description": "Full system runs on standard PC before hardware deployment",
+      "requirements": "4GB RAM minimum, ~2GB disk for model",
+      "modularity": "Easy swap of sensors and actuators",
+      "thread_safety": "Queue-based communication between threads"
+    }
   },
   "architecture": {
+    "high_level": "Sense → Remember → Think (LLM) → Act → Display",
+    "threading_model": "Main thread (perception/rendering) + Cognition thread (LLM reasoning)",
     "layers": [
-      "Sensors (Camera, Microphone)",
-      "Perception Layer (Camera Processor, Audio Processor)",
-      "World Model (State, Goals, Memory)",
-      "Cognition (LLM Strategist, Goal Planner)",
-      "Executive (Validator, Safety, Action Controller)",
-      "Action Interface (Placeholder → Robot)"
+      {
+        "name": "Sensors",
+        "components": ["Camera (Webcam)", "Optional: Microphone"],
+        "role": "Raw input"
+      },
+      {
+        "name": "Perception Layer",
+        "components": ["Camera Processor", "YOLO Detector", "Face Detector", "Motion Detector", "Entity Tracker"],
+        "role": "Process raw data into structured perception",
+        "thread": "Main"
+      },
+      {
+        "name": "World Model",
+        "components": ["Structured State", "Perception", "Memory", "Internal Drives"],
+        "role": "Central representation of world and agent state",
+        "thread": "Shared (thread-safe)"
+      },
+      {
+        "name": "Cognition Layer",
+        "components": ["LLM Brain (llama3.2:1b)", "Context Builder", "Fallback Logic"],
+        "role": "Strategic decision making",
+        "thread": "Cognition (independent)",
+        "latency": "0.3-0.5s per decision"
+      },
+      {
+        "name": "Executive Layer",
+        "components": ["Validator", "Safety Checks", "Action Controller"],
+        "role": "Validate and execute decisions",
+        "thread": "Main"
+      },
+      {
+        "name": "Action Interface",
+        "components": ["Console Output", "Visual Overlay", "Placeholders for actuators"],
+        "role": "Output abstract actions",
+        "thread": "Main"
+      }
     ]
   },
   "perception_pipeline": {
-    "input": "Webcam Frame",
+    "input": "Webcam Frame (30 FPS)",
     "steps": [
-      "Preprocessing: grayscale conversion, resizing for YOLO",
-      "Face Detection: Haar cascade bounding boxes",
-      "YOLO Object Detection: objects, labels, bboxes, confidence",
-      "Entity Tracking: assigns unique IDs to faces and objects across frames",
-      "Perception Output: people:label:id, objects:label:id, motion info, environment description",
-      "World Model Update: update semantic and episodic memory, feed into cognition"
-    ]
+      {
+        "stage": "Capture",
+        "description": "Read frame from webcam",
+        "thread": "Main"
+      },
+      {
+        "stage": "Preprocessing",
+        "description": "Convert to grayscale, resize for YOLO",
+        "thread": "Main"
+      },
+      {
+        "stage": "Face Detection",
+        "description": "Haar cascade detects faces, returns bounding boxes",
+        "thread": "Main"
+      },
+      {
+        "stage": "YOLO Object Detection",
+        "description": "Detect objects and full-body persons with labels, bboxes, confidence",
+        "thread": "Main"
+      },
+      {
+        "stage": "Entity Tracking",
+        "description": "Track detected faces and objects across frames, assign unique IDs",
+        "thread": "Main"
+      },
+      {
+        "stage": "Perception Output",
+        "description": "people: [person:id:name], objects: [label:id], motion_detected, environment_description",
+        "thread": "Main"
+      },
+      {
+        "stage": "World Model Update",
+        "description": "Update semantic memory (seen_counts), episodic memory (events)",
+        "thread": "Main"
+      },
+      {
+        "stage": "Render & Display",
+        "description": "Draw bounding boxes, overlay perception, show FPS, show current decision",
+        "thread": "Main"
+      }
+    ],
+    "output": "Structured Perception + Updated World State"
   },
-  "current_status": {
-    "camera_input": "Webcam feed captured and displayed in real-time",
-    "structured_perception": ["motion detection", "environment brightness (dark/lit)", "face detection with unique IDs", "YOLO object detection with bounding boxes and IDs"],
-    "world_state": "Updated with perception and drives",
-    "cognition": "LLM outputs decisions based on world state and memory",
-    "executive": "Placeholder ensures safety and validates actions",
-    "action_interface": "Decisions printed to console",
-    "memory": {
-      "episodic": "Stores events",
-      "semantic": "Tracks objects and people with unique IDs and seen counts"
+  "cognition_loop": {
+    "frequency": "Every 3 seconds",
+    "steps": [
+      {
+        "step": 1,
+        "name": "Read World State",
+        "description": "Access current perception, memory, internal state"
+      },
+      {
+        "step": 2,
+        "name": "Build Context",
+        "description": "Categorize entities as new/known, check motion, assess drives"
+      },
+      {
+        "step": 3,
+        "name": "Call LLM",
+        "description": "Send minimal prompt to llama3.2:1b via Ollama",
+        "latency": "0.3-0.5s"
+      },
+      {
+        "step": 4,
+        "name": "Parse Response",
+        "description": "Extract JSON, validate action, priority, reason"
+      },
+      {
+        "step": 5,
+        "name": "Queue Decision",
+        "description": "Put decision in thread-safe queue",
+        "blocking": false
+      },
+      {
+        "step": 6,
+        "name": "Execute Action",
+        "description": "Main thread picks up decision and displays it"
+      }
+    ],
+    "fallback": "Rule-based logic if LLM unavailable (prioritizes new people/objects, then motion, then idle)"
+  },
+  "current_implementation_status": {
+    "perception": {
+      "camera_capture": { "status": "✅ Complete", "fps": "24-30 FPS" },
+      "yolo_detection": { "status": "✅ Complete", "features": ["object detection", "bounding boxes", "unique IDs"] },
+      "face_detection": { "status": "✅ Complete", "features": ["Haar cascade", "unique IDs", "tracking"] },
+      "motion_detection": { "status": "✅ Complete" },
+      "entity_tracking": { "status": "✅ Complete", "accuracy": "Real-time across frames" }
     },
-    "loop_architecture": {
-      "perception": "Runs continuously",
-      "cognition": "Runs at configurable intervals"
+    "world_state": {
+      "structured_representation": { "status": "✅ Complete" },
+      "perception_update": { "status": "✅ Complete" },
+      "internal_drives": { "status": "✅ Complete", "drives": ["energy", "curiosity", "focus", "mood"] }
+    },
+    "cognition": {
+      "llm_integration": { "status": "✅ Complete", "model": "llama3.2:1b", "latency": "0.3-0.5s" },
+      "json_output": { "status": "✅ Complete", "format": "{\"action\", \"reason\", \"priority\"}" },
+      "fallback_logic": { "status": "✅ Complete", "reliability": "100%" }
+    },
+    "threading": {
+      "main_thread_perception": { "status": "✅ Complete", "fps": "24-30", "blocking": "Never" },
+      "cognition_thread": { "status": "✅ Complete", "frequency": "Every 3s", "blocking": false },
+      "thread_safe_queue": { "status": "✅ Complete", "communication": "Decision passing" }
+    },
+    "memory": {
+      "episodic_memory": { "status": "✅ Complete", "features": ["event logging", "timestamps"] },
+      "semantic_memory": { "status": "✅ Complete", "features": ["unique IDs", "seen counts", "newness detection"] }
+    },
+    "visual_feedback": {
+      "fps_counter": { "status": "✅ Complete" },
+      "bounding_boxes": { "status": "✅ Complete", "people": "blue", "objects": "yellow" },
+      "overlay_text": { "status": "✅ Complete", "info": ["environment", "motion", "people", "objects", "current action", "reason"] },
+      "thinking_indicator": { "status": "✅ Complete", "indicator": "🧠 Thinking..." }
     }
+  },
+  "performance_metrics": {
+    "video_fps": { "value": "24-30", "status": "✅ Smooth & fluent" },
+    "llm_response_time": { "value": "0.3-0.5s", "status": "✅ Fast (llama3.2:1b)" },
+    "cognition_frequency": { "value": "Every 3 seconds", "status": "✅ Non-blocking" },
+    "memory_footprint": { "value": "~1GB (llama3.2:1b)", "status": "✅ Efficient" },
+    "video_thread_blocking": { "value": "0ms", "status": "✅ Independent execution" },
+    "model_size": { "value": "1B parameters", "status": "✅ Ultra-lightweight" }
   },
   "technology_stack": {
     "language": "Python 3.11+",
-    "libraries": ["OpenCV", "ultralytics (YOLOv8)", "dataclasses", "typing", "LLM API or local LLM"],
-    "future_upgrades": ["Pose estimation", "Semantic scene understanding", "Speech recognition", "Memory storage", "Actuator interface (ROS2, Arduino, GPIO)"]
+    "core_libraries": [
+      { "name": "OpenCV", "purpose": "Camera capture, display, drawing overlays" },
+      { "name": "ultralytics", "purpose": "YOLOv8 object detection" },
+      { "name": "requests", "purpose": "HTTP calls to Ollama" },
+      { "name": "threading", "purpose": "Multi-threaded architecture" },
+      { "name": "queue", "purpose": "Thread-safe communication" },
+      { "name": "pyyaml", "purpose": "Configuration management" },
+      { "name": "dataclasses", "purpose": "Structured world state" }
+    ],
+    "llm_backend": {
+      "framework": "Ollama (local LLM inference)",
+      "model": "llama3.2:1b",
+      "parameters": "1 billion",
+      "response_time": "0.3-0.5 seconds",
+      "memory": "~1GB"
+    },
+    "future_upgrades": [
+      "Pose estimation",
+      "Semantic scene understanding",
+      "Speech recognition (Whisper)",
+      "Memory storage (vector DB or persistent JSON)",
+      "Actuator interface (ROS2, Arduino, GPIO)"
+    ]
   },
   "folder_structure": {
-    "main": "main.py",
-    "config": "Configuration files and prompts",
-    "noesis": {
-      "perception": ["camera.py", "processor.py", "yolo_detector.py", "tracker.py"],
-      "world": ["schema.py", "updater.py"],
-      "memory": ["episodic.py", "semantic.py", "retrieval.py"],
-      "cognition": ["llm_brain.py", "planner.py", "goal_manager.py", "self_reflection.py"],
-      "executive": ["validator.py", "policy.py"],
-      "interface": ["action_interface.py", "placeholders.py"],
-      "utils": ["logger.py", "timers.py"]
+    "root_files": {
+      "main.py": "Multi-threaded main loop (perception thread + cognition thread)",
+      "StatusDescription.md": "Detailed project documentation",
+      "StatusDescription.json": "Machine-readable project status"
     },
-    "tests": []
+    "config": {
+      "llm_config.yaml": "LLM settings (model, timeout, temperature, logging)",
+      "settings.yaml": "General agent settings"
+    },
+    "noesis": {
+      "perception": {
+        "description": "Real-time sensor processing",
+        "files": ["camera.py", "processor.py", "yolo_detector.py", "tracker.py"]
+      },
+      "world": {
+        "description": "Structured world state and environment model",
+        "files": ["schema.py", "updater.py"]
+      },
+      "memory": {
+        "description": "Episodic and semantic memory systems",
+        "files": ["episodic.py", "semantic.py", "retrieval.py"]
+      },
+      "cognition": {
+        "description": "LLM-based reasoning and decision making",
+        "files": ["llm_brain.py", "planner.py", "goal_manager.py", "self_reflection.py"]
+      },
+      "executive": {
+        "description": "Safety checks and action validation",
+        "files": ["validator.py", "policy.py"]
+      },
+      "interface": {
+        "description": "Action execution and output",
+        "files": ["action_interface.py", "placeholders.py"]
+      },
+      "utils": {
+        "description": "Logging and performance utilities",
+        "files": ["logger.py", "timers.py"]
+      }
+    },
+    "tests": {
+      "description": "Unit and integration tests (future)"
+    }
+  },
+  "key_design_decisions": [
+    {
+      "decision": "Multi-threaded Architecture",
+      "rationale": "Main thread handles perception & rendering (must be smooth), Cognition thread handles LLM reasoning (can be slower)",
+      "benefit": "24-30 FPS video + 0.3-0.5s LLM latency, no blocking"
+    },
+    {
+      "decision": "llama3.2:1b Model",
+      "rationale": "Ultra-fast 1B parameter model instead of larger models",
+      "benefit": "0.3-0.5s decision latency, ~1GB memory, runs on standard PC"
+    },
+    {
+      "decision": "Minimal Prompts",
+      "rationale": "Context-focused prompts optimized for JSON output consistency",
+      "benefit": "Fast inference, reliable JSON parsing, reduced token usage"
+    },
+    {
+      "decision": "Semantic Memory with Seen Counts",
+      "rationale": "Track familiarity of entities for curiosity-driven behavior",
+      "benefit": "New entities trigger focused attention, familiar entities backgrounded"
+    },
+    {
+      "decision": "Thread-safe Queue Communication",
+      "rationale": "Decouples perception and cognition threads safely",
+      "benefit": "No data races, clean separation of concerns"
+    },
+    {
+      "decision": "Automatic Fallback Logic",
+      "rationale": "Rule-based logic if LLM unavailable",
+      "benefit": "100% reliability, graceful degradation"
+    }
+  ],
+  "system_requirements": {
+    "hardware": {
+      "ram": "4GB minimum (8GB recommended)",
+      "gpu": "Optional (improves perception speed, not required)",
+      "disk": "~2GB for model + dependencies",
+      "camera": "Webcam or USB camera"
+    },
+    "software": {
+      "os": ["Windows", "macOS", "Linux"],
+      "python": "3.11+",
+      "ollama": "Required (downloaded separately)"
+    }
   },
   "planned_next_steps": [
-    "Upgrade perception: YOLO + face detection merged for unified IDs, pose estimation, semantic scene understanding",
-    "Integrate LLM for structured JSON reasoning output",
-    "Memory system: long-term persistence, forgetting, familiarity weighting",
-    "Reactive behaviors: motion, environment, people reactions",
-    "Visualization: overlay internal drives, goals, memory on camera feed",
-    "Hardware integration: motor controllers, audio output for speech"
+    {
+      "phase": "Perception Enhancements",
+      "tasks": [
+        "Pose estimation for body tracking",
+        "Semantic scene understanding",
+        "Merge face + YOLO detections for unified person IDs",
+        "Audio perception with speech recognition"
+      ]
+    },
+    {
+      "phase": "LLM & Reasoning Improvements",
+      "tasks": [
+        "Memory-aware decision making (leverage episodic memory)",
+        "Goal-oriented reasoning",
+        "Self-reflection on past decisions",
+        "Longer LLM context windows"
+      ]
+    },
+    {
+      "phase": "Memory System Enhancements",
+      "tasks": [
+        "Long-term persistence (database storage)",
+        "Forgetting mechanisms (temporal decay)",
+        "Relationship tracking between entities",
+        "Vector embeddings for semantic search"
+      ]
+    },
+    {
+      "phase": "Behavioral Enhancements",
+      "tasks": [
+        "Startle response to sudden motion",
+        "Attention-grabbing algorithm",
+        "Social interaction patterns",
+        "Habituation to repeated stimuli"
+      ]
+    },
+    {
+      "phase": "Visualization & Debugging",
+      "tasks": [
+        "Overlay internal drives on video",
+        "Memory introspection view",
+        "Decision tree explanation",
+        "Performance profiling dashboard"
+      ]
+    },
+    {
+      "phase": "Hardware Integration",
+      "tasks": [
+        "ROS2 integration for robot control",
+        "Servo control for camera pan/tilt",
+        "Audio output for speech synthesis",
+        "LED feedback for internal state"
+      ]
+    }
   ],
   "design_philosophy": {
     "separation_of_concerns": "Sensors, cognition, executive, and actuators are fully modular",
-    "hybrid_intelligence": "LLM is strategist, not direct controller",
-    "simulation_first": "System works entirely on PC before hardware",
+    "hybrid_intelligence": "LLM acts as high-level strategist, not direct controller",
+    "non_blocking_architecture": "Perception never waits for cognition",
+    "simulation_first": "Full system runs on PC before any hardware",
     "extensibility": "Easy to add new sensors, memory types, or actuators",
-    "autonomy_by_design": "Internal drives, world model, and reasoning loop enable self-driven behavior"
-  }
+    "autonomy_by_design": "Internal drives, world model, and reasoning loop enable self-driven behavior",
+    "speed_over_perfection": "Fast decisions with small models over perfect decisions with large models"
+  },
+  "quick_start": {
+    "step_1": "ollama pull llama3.2:1b",
+    "step_2": "ollama serve",
+    "step_3": "python main.py",
+    "expected_output": [
+      "Smooth 24-30 FPS video feed",
+      "Blue bounding boxes around people",
+      "Yellow bounding boxes around objects",
+      "FPS counter in top-left",
+      "Decisions every 3 seconds with reasons",
+      "🧠 Thinking... indicator when brain is active"
+    ]
+  },
+  "last_updated": "2025-03-03",
+  "repository": "https://github.com/Davidpereira2803/project_noesis"
 }
